@@ -9,6 +9,7 @@ import itertools
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import unittest
@@ -461,6 +462,15 @@ class AtomicFamilyTests(unittest.TestCase):
                 self.assertEqual(code, raised.exception.code)
 
     def test_support_surfaces_are_retained_under_canonical_owners(self) -> None:
+        release_commands = ROOT / "skills" / "releasebench-release-version" / "references" / "release-commands.md"
+        github_drafts = [
+            shlex.split(line) for line in release_commands.read_text(encoding="utf-8").splitlines()
+            if line.startswith("gh release create ")
+        ]
+        self.assertTrue(github_drafts)
+        for command in github_drafts:
+            self.assertIn("--verify-tag", command)
+            self.assertIn("--draft", command)
         self.assertTrue((ROOT / "skills" / "releasebench-audit-repository" / "scripts" / "audit-repo.mjs").is_file())
         self.assertTrue((ROOT / "skills" / "releasebench-scan-secrets" / "scripts" / "scan-secrets.mjs").is_file())
         self.assertEqual(6, len(list((ROOT / "skills" / "releasebench-scaffold-governance" / "templates").iterdir())))
